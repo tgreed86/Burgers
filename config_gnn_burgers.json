@@ -3,7 +3,7 @@
   "device": "mps",
   "data": {
     "source_format": "wenoa_pt",
-    "data_dir": "data/weno-a/data/200_timesteps_dt-3e-3/100-samples_lax_hopf_train.pt",
+    "data_dir": "data/weno-a/data/300_timesteps/100-samples_cfl-0p2_dt-1p5e-3_dataset.pt",
     "_comment_source_format": "auto: '.pt' path -> wenoa_pt, directory -> npz_bundle. You can also force 'npz_bundle' or 'wenoa_pt'.",
     "_comment_wenoa_path": "For WENO-A, set data_dir to a .pt file (or provide data.wenoa_pt_path).",
     "regime_filter": "all",
@@ -20,8 +20,8 @@
     "num_workers": 0
   },
   "model": {
-    "type": "fluxgraphnet",
-    "_comment_type": "Options: 'sageconv', 'meshgraphnet', 'fluxgraphnet'",
+    "type": "sageconv",
+    "_comment_type": "Options: 'sageconv', 'meshgraphnet', 'meshgraphnet-abs', 'fluxgraphnet'",
     "hidden": 128,
     "layers": 3,
     "dropout": 0.0,
@@ -43,7 +43,7 @@
     "normalize_clip": false
   },
   "train": {
-    "epochs": 100,
+    "epochs": 200,
     "val_every": 5,
     "rollout_steps": 10,
     "gradient_weighted_loss": {
@@ -72,7 +72,7 @@
     "grad_clip": -1.0,
     "early_stopping_patience": null,
     "log_every": 10,
-    "save_dir": "runs/with_shocks/fluxgraphnet/200_timesteps/no-dropout/dt-3e-3/lr-1e-4_100ep_delta"
+    "save_dir": "runs/with_shocks/vanilla_sageconv/no-dropout/cfl-0p2_dt-1p5e-3/lr-1e-4_200ep_delta"
   },
   "physics_inputs": {
     "enabled": false,

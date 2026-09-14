@@ -412,6 +412,7 @@ class BurgersMeshGraphNetModel(nn.Module):
         use_layernorm: bool = False,
         layernorm_eps: float = 1e-6,
         predict_type: str = PREDICT_TYPE_STATE,
+        use_absolute_edge_attr: bool = False,
     ) -> None:
         super().__init__()
         if in_channels <= 0:
@@ -443,6 +444,7 @@ class BurgersMeshGraphNetModel(nn.Module):
         self.layers = int(layers)
         self.dropout = float(dropout)
         self.predict_type = str(predict_type).strip().lower()
+        self.use_absolute_edge_attr = bool(use_absolute_edge_attr)
         self.block_activation = _make_activation(
             activation,
             negative_slope=float(activation_negative_slope),
@@ -523,7 +525,10 @@ class BurgersMeshGraphNetModel(nn.Module):
             )
 
         node_latent = self.node_encoder(x)
-        edge_latent = self.edge_encoder(edge_attr)
+        edge_encoder_input = (
+            torch.abs(edge_attr) if self.use_absolute_edge_attr else edge_attr
+        )
+        edge_latent = self.edge_encoder(edge_encoder_input)
         for block in self.processor:
             node_latent, edge_latent = block(node_latent, edge_index, edge_latent)
             node_latent = self.block_activation(node_latent)
@@ -965,6 +970,13 @@ def build_model_from_config(
     name = str(model_cfg.get("name", "BurgersSAGEModel"))
     sage_names = {"burgerssagemodel", "featurenet", "sageconv"}
     mesh_names = {"burgersmeshgraphnetmodel", "meshgraphnet", "mgn"}
+    abs_mesh_names = {
+        "absolute-meshgraphnet",
+        "meshgraphnet-abs",
+        "meshgraphnet_abs",
+        "meshgraphnetabs",
+        "mgn-abs",
+    }
     flux_names = {"burgersfluxgraphnetmodel", "fluxgraphnet", "fluxgnn", "flux"}
 
     if model_type is None:
@@ -973,6 +985,8 @@ def build_model_from_config(
         type_key = str(model_type).strip().lower()
         if type_key in sage_names:
             family_key = "sageconv"
+        elif type_key in abs_mesh_names:
+            family_key = "meshgraphnet-abs"
         elif type_key in mesh_names:
             family_key = "meshgraphnet"
         elif type_key in flux_names:
@@ -980,7 +994,7 @@ def build_model_from_config(
         else:
             raise ValueError(
                 f"Unsupported model.type '{model_type}'. "
-                "Use one of: sageconv, meshgraphnet, fluxgraphnet."
+                "Use one of: sageconv, meshgraphnet, meshgraphnet-abs, fluxgraphnet."
             )
 
     kwargs = dict(model_cfg)
@@ -1008,8 +1022,10 @@ def build_model_from_config(
         kwargs = _filter_constructor_kwargs(BurgersSAGEModel, kwargs)
         return BurgersSAGEModel(**kwargs)
 
-    if family_key in mesh_names:
+    if family_key in mesh_names or family_key in abs_mesh_names:
         kwargs.pop("use_skip", None)
+        if family_key in abs_mesh_names:
+            kwargs["use_absolute_edge_attr"] = True
         cfg_edge_attr_channels = kwargs.get("edge_attr_channels", None)
         resolved_edge_attr_channels = cfg_edge_attr_channels
         if resolved_edge_attr_channels is None:
@@ -1060,9 +1076,9 @@ def build_model_from_config(
 
     raise ValueError(
         f"Unsupported model selector (name='{name}', type={model_type}). "
-        "Use model.name in {BurgersSAGEModel, SAGEConv, MeshGraphNet, "
+        "Use model.name in {BurgersSAGEModel, SAGEConv, MeshGraphNet, MeshGraphNet-Abs, "
         "BurgersMeshGraphNetModel, FluxGraphNet, BurgersFluxGraphNetModel} "
-        "or model.type in {sageconv, meshgraphnet, fluxgraphnet}."
+        "or model.type in {sageconv, meshgraphnet, meshgraphnet-abs, fluxgraphnet}."
     )
 
 
